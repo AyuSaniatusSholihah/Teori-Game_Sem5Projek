@@ -8,7 +8,7 @@ Menggunakan Accumulated Local Effects (ALE).
 Struktur Modular:
   data/    → dataset (cleaned_data-2.csv)
   src/     → modul algoritma (ale_core.py) & visualisasi (ale_visualize.py)
-  output/  → file gambar & grafik publikasi IEEE
+  output/  → file gambar & grafik publikasi IEEE (300 DPI)
   docs/    → dokumen briefing & metodologi penelitian
   scripts/ → script ilustrasi konseptual PDP vs ALE
 """
@@ -29,10 +29,11 @@ from src.ale_core import (
     build_models,
     train_and_evaluate,
     get_best_model,
-    compute_gini_importance,
+    compute_feature_importance,
     compute_ale_all,
 )
 from src.ale_visualize import (
+    plot_model_comparison,
     plot_ale_curves,
     plot_feature_importance,
     plot_pred_vs_actual,
@@ -43,8 +44,12 @@ from src.ale_visualize import (
 DATA_PATH    = os.path.join(PROJECT_ROOT, 'data', 'cleaned_data-2.csv')
 OUTPUT_DIR   = os.path.join(PROJECT_ROOT, 'output')
 TARGET_COL   = 'mood_disorder'
-KEY_FEATURES = ['social_media_sleep', 'focus_quality',
-                'compare_with_others', 'sad_content_feed']
+KEY_FEATURES = [
+    'social_media_sleep',
+    'focus_quality',
+    'compare_with_others',
+    'sad_content_feed',
+]
 
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
@@ -54,7 +59,7 @@ def main():
     df = load_dataset(DATA_PATH)
 
     # 2. Statistik Deskriptif Variabel Kunci
-    desc_df = descriptive_stats(df)
+    descriptive_stats(df)
 
     # 3. Penyiapan Fitur X dan Target y
     X, y = prepare_features(df, target_col=TARGET_COL)
@@ -62,23 +67,28 @@ def main():
     # 4. Pembagian Data Latih dan Uji (80:20, seed 42)
     X_train, X_test, y_train, y_test = split_data(X, y)
 
-    # 5. Pelatihan dan Evaluasi Tiga Model (Ridge, GB, RF)
-    models = build_models()
+    # 5. Pelatihan dan Evaluasi Empat Model (Ridge, GB, RF, CatBoost)
+    models  = build_models(include_catboost=True)
     eval_df = train_and_evaluate(models, X_train, X_test, y_train, y_test)
 
     # 6. Pemilihan Model Terbaik Otomatis (RMSE Terkecil)
     best_name, best_model = get_best_model(models, eval_df)
 
-    # 7. Analisis Kepentingan Fitur Global (Gini Importance)
-    fi_df = compute_gini_importance(best_model, X)
+    # 7. Analisis Kepentingan Fitur Global (Model-Aware)
+    fi_df = compute_feature_importance(
+        best_model, X, model_name=best_name, top_n=5
+    )
 
     # 8. Analisis Efek Lokal Non-Linear (Kurva ALE 1D)
-    ale_all = compute_ale_all(best_model, X_train, KEY_FEATURES)
+    ale_all = compute_ale_all(
+        best_model, X_train, KEY_FEATURES, model_name=best_name
+    )
 
     # 9. Penyimpanan Grafik Format Publikasi IEEE (300 DPI)
     print("--- Menyimpan Grafik ke Folder output/ ---")
-    plot_ale_curves(ale_all, X_train, OUTPUT_DIR)
-    plot_feature_importance(fi_df, OUTPUT_DIR)
+    plot_model_comparison(eval_df, OUTPUT_DIR)
+    plot_ale_curves(ale_all, X_train, OUTPUT_DIR, model_name=best_name)
+    plot_feature_importance(fi_df, OUTPUT_DIR, model_name=best_name)
     plot_pred_vs_actual(best_model, X_test, y_test, OUTPUT_DIR, best_name)
     plot_residuals(best_model, X_test, y_test, OUTPUT_DIR, best_name)
 
