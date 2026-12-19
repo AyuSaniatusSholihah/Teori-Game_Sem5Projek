@@ -1,321 +1,276 @@
 # Analisis Pengaruh Media Sosial terhadap Kesehatan Mental Menggunakan Accumulated Local Effects (ALE)
 
-> Repositori kode penelitian untuk makalah format **IEEE**  
-> Program Studi · Semester 5 · Mata Kuliah Teori Game
+Repositori resmi proyek mata kuliah **Teori Game (Semester 5)** — Program Studi Informatika, Universitas Sebelas Maret, Surakarta.
+
+**Tim Peneliti:**
+- **Ayu Saniatus Sholihah** — Program Studi Informatika, Universitas Sebelas Maret
+- **Wantech Arofiq Huda Firdausyi** — Program Studi Informatika, Universitas Sebelas Maret
 
 ---
 
 ## Daftar Isi
-1. [Deskripsi Penelitian](#1-deskripsi-penelitian)
-2. [Rumusan dan Tujuan Penelitian](#2-rumusan-dan-tujuan-penelitian)
-3. [Struktur Proyek](#3-struktur-proyek)
-4. [Persyaratan Sistem](#4-persyaratan-sistem)
-5. [Cara Menjalankan](#5-cara-menjalankan)
-6. [Pipeline Penelitian](#6-pipeline-penelitian)
-7. [Status Pekerjaan](#7-status-pekerjaan)
-8. [Hasil yang Sudah Diperoleh](#8-hasil-yang-sudah-diperoleh)
-9. [Ketidaksesuaian dengan Draf Makalah](#9-ketidaksesuaian-dengan-draf-makalah)
-10. [Catatan Metodologis](#10-catatan-metodologis)
+
+1. [Ringkasan Penelitian](#1-ringkasan-penelitian)
+2. [Struktur Repositori](#2-struktur-repositori)
+3. [Prasyarat dan Instalasi](#3-prasyarat-dan-instalasi)
+4. [Cara Menjalankan Program](#4-cara-menjalankan-program)
+5. [Metodologi dan Konfigurasi Model](#5-metodologi-dan-konfigurasi-model)
+6. [Implementasi Algoritma ALE 1D Diskret](#6-implementasi-algoritma-ale-1d-diskret)
+7. [Hasil Eksperimen Resmi (Acuan Makalah)](#7-hasil-eksperimen-resmi-acuan-makalah)
+8. [Daftar Output Visualisasi](#8-daftar-output-visualisasi)
+9. [Batasan dan Catatan Metodologis](#9-batasan-dan-catatan-metodologis)
+10. [Referensi Utama](#10-referensi-utama)
 
 ---
 
-## 1. Deskripsi Penelitian
+## 1. Ringkasan Penelitian
 
-Penelitian ini menganalisis pengaruh perilaku penggunaan media sosial terhadap skor gangguan suasana hati (*mood disorder*) menggunakan data survei swalaporan dari **513 responden** (`cleaned_data-2.csv`).
+Penggunaan media sosial yang intensif, terutama menjelang waktu tidur, sering dikaitkan dengan gangguan suasana hati, kecemasan, dan stres. Model *machine learning* non-linear mampu menangkap pola yang lebih kompleks daripada regresi linear, tetapi bersifat *black box* sehingga memerlukan pendekatan **Explainable AI (XAI)**.
 
-Model prediksi dilatih untuk memprediksi variabel target `mood_disorder` (skala Likert 1–5) dari **31 variabel independen** swalaporan. Model terbaik kemudian diinterpretasikan menggunakan:
-- **Gini Importance** — untuk mengidentifikasi fitur paling berperan secara global.
-- **Accumulated Local Effects (ALE) 1D** — untuk mengestimasi bentuk dan besar efek lokal tiap indikator penggunaan media sosial secara akurat, bebas dari bias korelasi antar fitur yang menjadi kelemahan metode PDP (*Partial Dependence Plot*).
+Metode interpretasi global yang umum seperti *Partial Dependence Plot* (PDP) mengasumsikan fitur saling bebas, sehingga rentan menghasilkan estimasi bias ketika fitur saling berkorelasi (misalnya durasi penggunaan malam hari dan gangguan tidur). Penelitian ini menerapkan **Accumulated Local Effects (ALE)** satu dimensi melalui implementasi mandiri untuk fitur berskala Likert ($1$ hingga $5$) pada data survei swalaporan terhadap $N = 513$ responden dengan $31$ variabel prediktor.
 
-**Kontribusi makalah:**
-1. Perbandingan tiga model regresi pada data swalaporan.
-2. Estimasi kurva ALE 1D dengan **implementasi mandiri** (*dari nol tanpa library ALE eksternal*) yang dirancang khusus untuk fitur berskala Likert diskret.
-3. Pembahasan batasan inferensi dari data swalaporan.
+**Kontribusi utama repositori ini:**
+1. Membandingkan empat model regresi pada data survei kesehatan mental: **Random Forest**, **CatBoost**, **Gradient Boosting**, dan **Ridge Regression**.
+2. Mengimplementasikan komputasi **ALE 1D diskret** secara mandiri (tanpa pustaka ALE pihak ketiga) untuk membedah bentuk efek non-linear empat indikator utama media sosial (`social_media_sleep`, `focus_quality`, `compare_with_others`, dan `sad_content_feed`).
+3. Menyediakan modul visualisasi beresolusi publikasi IEEE ($300\text{ DPI}$) beserta skrip ilustrasi konseptual perbandingan PDP vs ALE.
 
 ---
 
-## 2. Rumusan dan Tujuan Penelitian
+## 2. Struktur Repositori
 
-### Rumusan Masalah
-1. Model regresi mana — di antara **Ridge Regression**, **Gradient Boosting**, dan **Random Forest** — yang memberikan kinerja prediksi terbaik untuk skor `mood_disorder`?
-2. Fitur apa yang paling berperan pada model terbaik menurut **Gini Importance**?
-3. Bagaimana **bentuk dan besar efek** empat indikator penggunaan media sosial terhadap prediksi skor menurut kurva **ALE**?
+Proyek ini disusun secara modular untuk memisahkan data, komputasi inti, visualisasi, dokumentasi, dan berkas keluaran:
 
-### Tujuan Penelitian
-- Membandingkan kinerja ketiga model pada data uji menggunakan metrik RMSE dan $R^2$.
-- Mengidentifikasi fitur terpenting pada model terbaik melalui Gini Importance.
-- Mengestimasi kurva ALE 1 dimensi untuk empat indikator kunci media sosial.
-
----
-
-## 3. Struktur Proyek
-
-Repositori ini telah dimodularisasi ke dalam direktori khusus berstandar repositori penelitian:
-
-```
+```text
 Teori-Game_Sem5Projek/
+├── main.py                              # Entry point utama pipeline penelitian
+├── ALE.py                               # Wrapper kompatibilitas skrip awal
+├── README.md                            # Dokumentasi utama repositori
 ├── data/
-│   └── cleaned_data-2.csv            ← Dataset swalaporan (513 responden, 32 kolom)
-│
+│   └── cleaned_data-2.csv               # Dataset survei bersih (513 baris, 32 kolom)
 ├── src/
-│   ├── __init__.py                   ← Package init
-│   ├── ale_core.py                   ← Modul komputasi: data, model ML, Gini, dan rumus ALE
-│   └── ale_visualize.py              ← Modul visualisasi: pembuatan grafik format IEEE 300 DPI
-│
-├── output/
-│   ├── ale_curves.png                ← [OUTPUT] Kurva ALE 1D 4 fitur kunci (2×2 grid)
-│   ├── feature_importance.png        ← [OUTPUT] Bar chart Gini Importance Top 10
-│   ├── pred_vs_actual.png            ← [OUTPUT] Scatter plot prediksi vs aktual (RF)
-│   ├── residual_distribution.png     ← [OUTPUT] Histogram distribusi residual (RF)
-│   └── pdp_vs_ale_illustration.png   ← [OUTPUT] Ilustrasi konseptual PDP vs ALE
-│
-├── docs/
-│   └── BRIEFING_PENELITIAN_ALE.md    ← Dokumentasi teknis mendalam & verifikasi makalah
-│
+│   ├── __init__.py                      # Ekspor fungsi modul src
+│   ├── ale_core.py                      # Modul komputasi: data, 4 model, evaluasi, FI, & ALE 1D
+│   └── ale_visualize.py                 # Modul visualisasi grafik 300 DPI
 ├── scripts/
-│   └── pdp_vs_ale_illustration.py    ← Script mandiri pembangun ilustrasi PDP vs ALE
-│
-├── main.py                           ← Titik masuk utama (runner) pipeline penelitian
-├── ALE.py                            ← Alias runner (bisa dijalankan via python ALE.py)
-├── README.md                         ← Dokumentasi utama repositori
-└── .gitignore                        ← Konfigurasi ignore file cache/temporary
+│   └── pdp_vs_ale_illustration.py       # Skrip ilustrasi konseptual PDP vs ALE (data simulasi)
+├── docs/
+│   └── BRIEFING_PENELITIAN_ALE.md       # Dokumen briefing & catatan metodologi
+└── output/
+    ├── model_comparison.png             # Perbandingan RMSE & R^2 keempat model
+    ├── ale_curves.png                   # Grid 2x2 kurva ALE 1D untuk 4 indikator utama
+    ├── feature_importance.png           # Top 10 fitur terpenting model terbaik
+    ├── pred_vs_actual.png               # Scatter plot prediksi vs nilai aktual
+    ├── residual_distribution.png        # Histogram distribusi residual data uji
+    └── pdp_vs_ale_illustration.png      # Ilustrasi konseptual PDP vs ALE
 ```
 
 ---
 
-## 4. Persyaratan Sistem
+## 3. Prasyarat dan Instalasi
 
-| Komponen | Versi yang Digunakan |
-|:---|:---|
-| Python | 3.14.5 |
-| pandas | 3.0.3 |
-| numpy | 2.4.6 |
-| scikit-learn | 1.9.1 |
-| matplotlib | (terinstal) |
+Proyek ini dijalankan menggunakan **Python 3.9+** dengan pustaka utama berikut:
+- `numpy`
+- `pandas`
+- `scikit-learn`
+- `catboost`
+- `matplotlib`
 
-**Instalasi dependensi:**
-```powershell
-pip install pandas numpy scikit-learn matplotlib
-```
+### Langkah Instalasi
 
-> **Catatan:** Tidak diperlukan library ALE eksternal (PyALE, alibi, DALEX, dsb.). Algoritma ALE diimplementasikan secara mandiri di dalam `src/ale_core.py`.
+1. Klon repositori ini:
+   ```bash
+   git clone https://github.com/AyuSaniatusSholihah/Teori-Game_Sem5Projek.git
+   cd Teori-Game_Sem5Projek
+   ```
+
+2. (Disarankan) Buat dan aktifkan *virtual environment*:
+   ```bash
+   python -m venv venv
+   # Windows:
+   venv\Scripts\activate
+   # Linux / macOS:
+   source venv/bin/activate
+   ```
+
+3. Pasang seluruh dependensi:
+   ```bash
+   pip install numpy pandas scikit-learn catboost matplotlib
+   ```
 
 ---
 
-## 5. Cara Menjalankan
+## 4. Cara Menjalankan Program
 
-### Menjalankan Pipeline Utama
-Jalankan salah satu perintah berikut dari folder proyek:
-```powershell
+### A. Menjalankan Pipeline Utama Penelitian
+
+Jalankan berkas `main.py` dari direktori utama repositori:
+
+```bash
 python main.py
-# atau
-python ALE.py
 ```
-Atau tekan tombol **▶ Run** di VS Code saat file `main.py` atau `ALE.py` terbuka.
 
-**Output yang dihasilkan:**
-- Statistik deskriptif 5 variabel kunci di terminal.
-- Tabel kinerja model (RMSE dan $R^2$) di terminal.
-- Tabel Top 5 Gini Importance di terminal.
-- Tabel nilai ALE skala 1–5 + narasi efek untuk 4 fitur di terminal.
-- Seluruh file grafik otomatis tersimpan di folder `output/`:
-  - `output/ale_curves.png`
-  - `output/feature_importance.png`
-  - `output/pred_vs_actual.png`
-  - `output/residual_distribution.png`
+Program akan secara otomatis:
+1. Memuat `data/cleaned_data-2.csv` dan mencetak statistik deskriptif variabel kunci.
+2. Membagi data latih dan data uji ($80\% : 20\%$, `random_state=42`).
+3. Melatih dan mengevaluasi keempat model (*Random Forest*, *CatBoost*, *Gradient Boosting*, dan *Ridge Regression*).
+4. Memilih model terbaik secara otomatis berdasarkan RMSE terkecil pada data uji.
+5. Menghitung *feature importance* global dan kurva ALE 1D pada data latih.
+6. Menyimpan seluruh grafik hasil analisis ($300\text{ DPI}$) ke folder `output/`.
 
-### Menjalankan Ilustrasi Konseptual PDP vs ALE
-```powershell
+> **Catatan untuk Pengguna Windows (VS Code / Command Prompt):** Apabila terminal menggunakan *encoding* bawaan `cp1252` dan memunculkan `UnicodeEncodeError`, jalankan dengan flag UTF-8:
+> ```bash
+> python -X utf8 main.py
+> ```
+
+### B. Menjalankan Ilustrasi Konseptual PDP vs ALE
+
+Untuk menghasilkan ulang gambar ilustrasi konseptual perbandingan PDP dan ALE pada data simulasi:
+
+```bash
 python scripts/pdp_vs_ale_illustration.py
 ```
-**Output:** File `output/pdp_vs_ale_illustration.png`.
-python pdp_vs_ale_illustration.py
-```
-**Output:** File `pdp_vs_ale_illustration.png` — gambar penjelasan perbedaan metode PDP (yang tidak realistis untuk data berkorelasi) dan ALE (yang hanya menggeser observasi lokal dalam bin).
+
+**Output:** `output/pdp_vs_ale_illustration.png`
 
 ---
 
-## 6. Pipeline Penelitian
+## 5. Metodologi dan Konfigurasi Model
 
-```
-[cleaned_data-2.csv]  513 baris × 32 kolom
-         │
-         ▼
-[Pemisahan Variabel]
-  ├── Target y   : mood_disorder (Likert 1–5)
-  └── Fitur  X   : 31 kolom lainnya (semua int64)
-         │
-         ▼
-[train_test_split]  80% latih (410) | 20% uji (103)  random_state=42
-         │
-         ▼
-[Pelatihan 3 Model Regresi pada Data Latih]
-  ├── Ridge Regression         alpha=1.0
-  ├── Gradient Boosting        n_estimators=100, learning_rate=0.05
-  └── Random Forest            n_estimators=300
-         │
-         ▼
-[Evaluasi pada Data Uji]  → RMSE & R²
-  └── Model terbaik: Random Forest (RMSE terkecil)
-         │
-         ├────────────────────────────────────┐
-         ▼                                    ▼
-[Gini Feature Importance]           [ALE 1D — 4 Fitur Kunci]
-  Seluruh 31 fitur diurutkan          social_media_sleep
-  berdasarkan kontribusi              focus_quality
-  penurunan impuritas (MDI)           compare_with_others
-                                      sad_content_feed
-         │                                    │
-         ▼                                    ▼
-[feature_importance.png]           [ale_curves.png]
-```
+### A. Dataset dan Statistik Deskriptif
 
-**Pseudocode Algoritma ALE (implementasi di `ALE.py` Baris 81–131):**
-```
-Masukan : model f̂ (RF terlatih), data latih X, fitur j, grid z = [1, 2, 3, 4, 5]
-Keluaran: ALE(v) untuk v = 1, …, 5
+Dataset (`data/cleaned_data-2.csv`) berisi **$N = 513$ responden** dan **$32$ kolom numerik** ($0$ nilai hilang, $0$ baris duplikat). Variabel target adalah skor gangguan suasana hati (`mood_disorder`, skala Likert $1\text{--}5$), sedangkan seluruh $31$ kolom lainnya digunakan sebagai fitur prediktor tanpa seleksi fitur.
 
- 1: ALE_raw[1] ← 0
- 2: untuk m = 1 sampai 4 lakukan
- 3:   S_m ← {i : z_m ≤ x_ij < z_(m+1)}; untuk m=4 gunakan x_ij ≤ z_5
- 4:   jika |S_m| = 0 maka Δ_m ← 0
- 5:   selain itu
- 6:     X_high ← X[S_m] dengan x_j = z_(m+1)
-        X_low  ← X[S_m] dengan x_j = z_m
- 7:     Δ_m ← rata-rata( f̂(X_high) − f̂(X_low) )
- 8:   ALE_raw[m+1] ← ALE_raw[m] + Δ_m
- 9: P(v) ← frekuensi relatif x_j = v pada X, untuk v = 1, …, 5
-10: ḡ   ← Σ_v ALE_raw[v] · P(v)
-11: ALE(v) ← ALE_raw[v] − ḡ, untuk v = 1, …, 5
-12: kembalikan ALE
+| Variabel | Peran | Deskripsi | Rentang | Rerata (SD) |
+| :--- | :--- | :--- | :---: | :---: |
+| `mood_disorder` | Target | Skor gangguan suasana hati | $1\text{--}5$ | $3.06\ (1.35)$ |
+| `social_media_sleep` | Fitur Utama | Dampak penggunaan media sosial terhadap tidur | $1\text{--}5$ | $3.16\ (1.29)$ |
+| `focus_quality` | Fitur Utama | Tingkat penurunan kualitas fokus | $1\text{--}5$ | $3.15\ (1.38)$ |
+| `compare_with_others` | Fitur Utama | Frekuensi membandingkan diri dengan orang lain | $1\text{--}5$ | $2.76\ (1.30)$ |
+| `sad_content_feed` | Fitur Utama | Frekuensi terpapar konten sedih atau negatif | $1\text{--}5$ | $3.41\ (1.45)$ |
+
+### B. Pembagian Data dan Hiperparameter Empat Model
+
+Data dibagi secara acak menggunakan `train_test_split` menjadi **data latih $80\%$ ($n = 410$)** dan **data uji $20\%$ ($n = 103$)** dengan `random_state=42` tanpa stratifikasi. Seluruh konfigurasi model didefinisikan pada `build_models()` di `src/ale_core.py`:
+
+| Model | Pustaka | Praproses | Hiperparameter Eksplisit |
+| :--- | :--- | :--- | :--- |
+| **Random Forest** | `scikit-learn` | Skala asli | `n_estimators=300`, `random_state=42` |
+| **CatBoost** | `catboost` | Skala asli | `iterations=300`, `learning_rate=0.05`, `depth=6`, `random_seed=42`, `verbose=0` |
+| **Gradient Boosting** | `scikit-learn` | Skala asli | `n_estimators=100`, `learning_rate=0.05`, `random_state=42` (bawaan `max_depth=3`) |
+| **Ridge Regression** | `scikit-learn` | `StandardScaler` via `Pipeline` (*zero data leakage*) | `alpha=1.0` |
+
+### C. Alur Pipeline
+
+```text
+data/cleaned_data-2.csv (N = 513, 32 kolom)
+        │
+        ▼
+train_test_split (80% Latih: 410 | 20% Uji: 103 | random_state=42)
+        │
+        ├──► Ridge Regression   [Pipeline: StandardScaler + Ridge(alpha=1.0)]
+        ├──► Gradient Boosting  [100 est., lr=0.05, depth=3]
+        ├──► CatBoost           [300 iter., lr=0.05, depth=6, ordered boosting]
+        └──► Random Forest      [300 pohon, full depth]
+                │
+                ▼
+        Evaluasi Data Uji (RMSE, MAE, R^2) ──► Pilih Model Terbaik (RMSE Terkecil)
+                │
+                ├──► Feature Importance Global (Data Latih)
+                ├──► Kurva ALE 1D Diskret pada 4 Indikator Utama (Data Latih)
+                └──► Simpan 5 Grafik Publikasi (300 DPI) ke output/
 ```
 
 ---
 
-## 7. Status Pekerjaan
+## 6. Implementasi Algoritma ALE 1D Diskret
 
-### ✅ Sudah Selesai Dikerjakan
+Fungsi `compute_ale_1d()` pada `src/ale_core.py` mengimplementasikan rumus Apley & Zhu (2020) yang diadaptasi untuk fitur ordinal diskret berskala Likert dengan batas interval $z = \{1, 2, 3, 4, 5\}$:
 
-| No | Pekerjaan | File / Bukti |
-|:---:|:---|:---|
-| 1 | Pemuatan dataset `cleaned_data-2.csv` (513 baris, 0 missing value) | `ALE.py` Baris 17–18 |
-| 2 | Pemisahan fitur ($X$, 31 kolom) dan target ($y$: `mood_disorder`) | `ALE.py` Baris 26–27 |
-| 3 | Pembagian data 80:20 dengan `random_state=42` | `ALE.py` Baris 32–34 |
-| 4 | Pelatihan **Ridge Regression** (`alpha=1.0`) | `ALE.py` Baris 43 |
-| 5 | Pelatihan **Gradient Boosting** (`n_estimators=100, lr=0.05`) | `ALE.py` Baris 44 |
-| 6 | Pelatihan **Random Forest** (`n_estimators=300`) | `ALE.py` Baris 45 |
-| 7 | Evaluasi 3 model: RMSE & $R^2$ pada data uji | `ALE.py` Baris 50–57 |
-| 8 | Pemilihan model terbaik otomatis berdasarkan RMSE terkecil | `ALE.py` Baris 57 |
-| 9 | Kalkulasi **Gini Importance** untuk seluruh 31 fitur | `ALE.py` Baris 65–73 |
-| 10 | Implementasi mandiri algoritma **ALE 1D** (tanpa library eksternal) | `ALE.py` Baris 81–131 |
-| 11 | Kalkulasi & cetak nilai ALE skala 1–5 untuk 4 fitur kunci | `ALE.py` Baris 170–188 |
-| 12 | **Narasi otomatis** interpretasi efek ALE tiap skala | `ALE.py` Baris 183–187 |
-| 13 | **Statistik deskriptif** (Min, Max, Mean, SD) 5 variabel kunci di kode | `ALE.py` Baris 32–50 |
-| 14 | **Visualisasi kurva ALE** (grid 2×2, 300 DPI, siap IEEE) | `ale_curves.png` |
-| 15 | **Visualisasi Gini Importance** (bar chart horizontal Top 10) | `feature_importance.png` |
-| 16 | **Visualisasi Prediksi vs Aktual** scatter plot Random Forest | `pred_vs_actual.png` |
-| 17 | **Visualisasi Distribusi Residual** histogram RF | `residual_distribution.png` |
-| 18 | **Ilustrasi konseptual PDP vs ALE** (gambar berkorelasi) | `pdp_vs_ale_illustration.py` / `.png` |
-| 19 | Dokumentasi teknis & verifikasi kode vs draf makalah | `BRIEFING_PENELITIAN_ALE.md` |
-| 20 | Verifikasi pseudocode algoritma ALE (100% sesuai kode) | — |
-
-| 21 | **StandardScaler pada Ridge Regression** via `Pipeline` | `ale_core.py` Baris 158 |
-
-### ⚠️ Belum Dikerjakan / Perlu Perhatian
-
-| No | Pekerjaan | Prioritas | Keterangan |
-|:---:|:---|:---:|:---|
-| 1 | Interval kepercayaan / bootstrap ALE | 🟢 Opsional | Implementasi ALE saat ini tidak menyertakan bootstrap CI — dapat disebutkan sebagai batasan penelitian. |
-| 2 | Cross-validation / hyperparameter tuning | 🟢 Opsional | Tidak ada CV saat ini; pembagian acak tunggal 80:20 (seed 42) dilaporkan secara konsisten di subbab Metode. |
+1. Inisialisasi nilai mentah awal: $\text{ALE}_{\text{raw}}[1] \leftarrow 0$.
+2. Untuk setiap interval $m = 1, \dots, 4$:
+   - Ambil himpunan observasi latih $S_m = \{i : z_m \le x_{ij} < z_{m+1}\}$. Khusus interval terakhir ($m = 4$), batas kanan dibuat inklusif ($x_{ij} \le z_5$) agar observasi bernilai $5$ tidak terlewat maupun terhitung ganda.
+   - Jika $|S_m| = 0$, tetapkan efek lokal $\Delta_m \leftarrow 0$.
+   - Jika $|S_m| > 0$, ganti nilai fitur $j$ pada observasi di $S_m$ ke batas atas ($z_{m+1}$) dan batas bawah ($z_m$), lalu hitung rata-rata selisih prediksi:
+     $$\Delta_m = \frac{1}{|S_m|} \sum_{i \in S_m} \left[\hat{f}(z_{m+1}, x_{i,\setminus j}) - \hat{f}(z_m, x_{i,\setminus j})\right]$$
+   - Akumulasikan efek lokal: $\text{ALE}_{\text{raw}}[m+1] \leftarrow \text{ALE}_{\text{raw}}[m] + \Delta_m$.
+3. Pusatkan kurva menggunakan bobot frekuensi empiris $P(v)$ pada data latih agar rerata efek ALE bernilai nol:
+   $$\bar{g} = \sum_{v=1}^{5} \text{ALE}_{\text{raw}}[v] \cdot P(v), \qquad \text{ALE}(v) = \text{ALE}_{\text{raw}}[v] - \bar{g}$$
 
 ---
 
-## 8. Hasil yang Sudah Diperoleh
+## 7. Hasil Eksperimen Resmi (Acuan Makalah)
 
-### Kinerja Model pada Data Uji
-| Peringkat | Model | RMSE | $R^2$ | Konfigurasi |
-|:---:|:---|:---:|:---:|:---|
-| 1 | **Random Forest** | **1.3012** | **0.0487** | `n_estimators=300, random_state=42` |
-| 2 | Gradient Boosting | 1.3261 | 0.0118 | `n_estimators=100, lr=0.05` |
-| 3 | Ridge Regression | 1.3926 | -0.0897 | `alpha=1.0` + `StandardScaler` |
+Seluruh angka di bawah ini merupakan keluaran resmi dari eksekusi `python main.py` dengan `random_state=42`.
 
-### Top 5 Gini Importance (Random Forest, seluruh 31 fitur)
-| Peringkat | Fitur | Gini Importance (%) |
-|:---:|:---|:---:|
-| 1 | `anxious_stressed` | 16.44% |
-| 2 | `social_media_sleep` | 14.52% |
-| 3 | `focus_quality` | 9.01% |
-| 4 | `nervous_anxious` | 5.27% |
-| 5 | `content_type_social_media` | 4.81% |
+### A. Kinerja Empat Model pada Data Uji ($n = 103$)
 
-### Nilai Kurva ALE (Random Forest, data latih X_train)
-| Fitur | Skala 1 | Skala 2 | Skala 3 | Skala 4 | Skala 5 |
-|:---|:---:|:---:|:---:|:---:|:---:|
-| `social_media_sleep` | -0.3807 | -0.3591 | -0.0971 | +0.1717 | +0.4679 |
-| `focus_quality` | -0.1483 | -0.1118 | -0.0591 | +0.0291 | +0.2398 |
-| `compare_with_others` | -0.0500 | -0.0075 | -0.0029 | +0.0250 | +0.0933 |
-| `sad_content_feed` | -0.1840 | -0.0155 | +0.0122 | +0.0470 | +0.0601 |
+| Peringkat | Model | RMSE | MAE | $R^2$ |
+| :---: | :--- | :---: | :---: | :---: |
+| **1** | **Random Forest** | **1.3012** | **1.0436** | **+0.0487** |
+| 2 | CatBoost | 1.3149 | 1.0518 | +0.0284 |
+| 3 | Gradient Boosting | 1.3261 | 1.0626 | +0.0118 |
+| 4 | Ridge Regression (`StandardScaler`) | 1.3926 | 1.0929 | -0.0897 |
 
-> Nilai ALE positif → prediksi `mood_disorder` meningkat (memburuk).  
-> Nilai ALE negatif → prediksi `mood_disorder` menurun (membaik).  
-> ALE dikompensasikan sehingga $\mathbb{E}[ALE(X_j)] = 0$.
+*Catatan:* *Random Forest* meraih kinerja terbaik dan dipilih secara otomatis untuk tahap interpretasi, diikuti oleh *CatBoost* yang mengungguli *Gradient Boosting* standar dan *Ridge Regression*. Nilai $R^2$ yang rendah menunjukkan daya prediksi model masih terbatas dan selisih antarmodel berbasis pohon relatif tipis pada data uji berukuran $n = 103$.
 
----
+### B. Top 5 Fitur Terpenting — Gini Importance (Random Forest)
 
-## 9. Angka Resmi Penelitian (Acuan Penulisan Makalah)
+| Peringkat | Fitur | Gini Importance | Persentase (%) |
+| :---: | :--- | :---: | :---: |
+| 1 | `anxious_stressed` | 0.1644 | 16.44% |
+| 2 | `social_media_sleep` | 0.1452 | 14.52% |
+| 3 | `focus_quality` | 0.0901 | 9.01% |
+| 4 | `nervous_anxious` | 0.0527 | 5.27% |
+| 5 | `content_type_social_media` | 0.0481 | 4.81% |
 
-> [!IMPORTANT]
-> **Kode adalah sumber kebenaran (*ground truth*).** Angka di bawah ini adalah hasil aktual dari `ALE.py` dengan 31 fitur lengkap dan merupakan angka yang harus digunakan di seluruh bagian makalah IEEE.
+### C. Nilai Kurva ALE 1D pada Empat Indikator Utama (Random Forest, Data Latih)
 
-**Konfigurasi fitur yang dipakai:** Seluruh 31 variabel independen diikutsertakan — termasuk `anxious_stressed` dan `nervous_anxious` — karena keduanya merupakan bagian sah dari data swalaporan dan berkontribusi terhadap prediksi `mood_disorder`.
+| Skala Likert | `social_media_sleep` | `focus_quality` | `compare_with_others` | `sad_content_feed` |
+| :---: | :---: | :---: | :---: | :---: |
+| **1** | $-0.3807$ | $-0.1483$ | $-0.0500$ | $-0.1840$ |
+| **2** | $-0.3591$ | $-0.1118$ | $-0.0075$ | $-0.0155$ |
+| **3** | $-0.0971$ | $-0.0591$ | $-0.0029$ | $+0.0122$ |
+| **4** | $+0.1717$ | $+0.0291$ | $+0.0250$ | $+0.0470$ |
+| **5** | $+0.4679$ | $+0.2398$ | $+0.0933$ | $+0.0601$ |
+| **Total Rentang** | **$0.8486$** | **$0.3881$** | **$0.1433$** | **$0.2441$** |
 
-### Angka Resmi: Kinerja Model
-| Peringkat | Model | RMSE | $R^2$ | Konfigurasi |
-|:---:|:---|:---:|:---:|:---|
-| **1** | **Random Forest** | **1.3012** | **0.0487** | `n_estimators=300, random_state=42` |
-| 2 | Gradient Boosting | 1.3261 | 0.0118 | `n_estimators=100, lr=0.05` |
-| 3 | Ridge Regression | 1.3926 | -0.0897 | `alpha=1.0` + `StandardScaler` (Pipeline) |
-
-### Angka Resmi: Gini Importance (Top 5)
-| Peringkat | Fitur | Gini (%) |
-|:---:|:---|:---:|
-| 1 | `anxious_stressed` | 16.44% |
-| 2 | `social_media_sleep` | 14.52% |
-| 3 | `focus_quality` | 9.01% |
-| 4 | `nervous_anxious` | 5.27% |
-| 5 | `content_type_social_media` | 4.81% |
-
-### Angka Resmi: Nilai ALE (skala 1–5)
-| Fitur | Skala 1 | Skala 2 | Skala 3 | Skala 4 | Skala 5 |
-|:---|:---:|:---:|:---:|:---:|:---:|
-| `social_media_sleep` | -0.3807 | -0.3591 | -0.0971 | +0.1717 | +0.4679 |
-| `focus_quality` | -0.1483 | -0.1118 | -0.0591 | +0.0291 | +0.2398 |
-| `compare_with_others` | -0.0500 | -0.0075 | -0.0029 | +0.0250 | +0.0933 |
-| `sad_content_feed` | -0.1840 | -0.0155 | +0.0122 | +0.0470 | +0.0601 |
-
-### Angka Resmi: Statistik Deskriptif (dari dataset)
-| Variabel | Mean | SD |
-|:---|:---:|:---:|
-| `mood_disorder` | 3.06 | 1.35 |
-| `social_media_sleep` | 3.16 | 1.29 |
-| `focus_quality` | 3.15 | 1.38 |
-| `compare_with_others` | 2.76 | 1.30 |
-| `sad_content_feed` | 3.41 | 1.45 |
+**Temuan Utama Kurva ALE:**
+- **Gangguan tidur (`social_media_sleep`):** Memiliki rentang efek terbesar ($0.849$ unit); kurva hampir datar pada skala $1\text{--}2$, kemudian meningkat secara konsisten sebesar sekitar $0.26\text{--}0.30$ unit pada tiap kenaikan skala berikutnya hingga mencapai $+0.4679$ pada skala $5$.
+- **Kualitas fokus (`focus_quality`):** Efek meningkat bertahap dan menguat tajam pada skala tertinggi ($+0.2398$ pada skala $5$).
+- **Perbandingan sosial (`compare_with_others`) dan konten sedih (`sad_content_feed`):** Kontribusi prediksinya jauh lebih kecil dibandingkan gangguan tidur dan kualitas fokus.
 
 ---
 
-## 10. Catatan Metodologis
+## 8. Daftar Output Visualisasi
 
-1. **ALE vs PDP:** Implementasi ALE (bukan PDP) dipilih karena data swalaporan kemungkinan besar memiliki korelasi antar fitur. ALE menghasilkan efek marjinal yang realistis dengan hanya menggeser observasi di dalam bin lokal $[z_{k-1}, z_k]$, bukan memaksa seluruh data ke satu nilai seperti PDP. Lihat ilustrasi: `pdp_vs_ale_illustration.png`.
+Seluruh berkas gambar disimpan di direktori `output/` dengan resolusi $300\text{ DPI}$ melalui modul `src/ale_visualize.py`:
 
-2. **Skala Likert Diskret:** Implementasi ALE dirancang khusus untuk fitur ordinal Likert 1–5, menggunakan bin setengah terbuka $[z_{k-1}, z_k)$ pada bin 1–3 dan inklusif $[z_{k-1}, z_k]$ pada bin terakhir untuk mencegah *double-counting*.
-
-3. **Centering ALE:** Nilai ALE dipusatkan menggunakan rata-rata berbobot distribusi frekuensi empiris $P(X_j = v)$, sesuai spesifikasi teori Apley & Zhu (2020), sehingga $\mathbb{E}[ALE(X_j)] = 0$.
-
-4. **Data untuk ALE:** ALE dihitung pada **data latih** (`X_train`, 410 sampel), konsisten dengan praktik standar XAI (*eXplainable Artificial Intelligence*).
-
-5. **Tanpa Scaling Ridge:** Tidak ada normalisasi fitur (`StandardScaler`) di kode saat ini. Ini berdampak signifikan pada kinerja Ridge yang menghasilkan $R^2$ negatif.
+| Nama Berkas | Fungsi Penghasil | Deskripsi |
+| :--- | :--- | :--- |
+| `output/model_comparison.png` | `plot_model_comparison()` | Grafik batang perbandingan RMSE dan $R^2$ keempat model beserta garis acuan $R^2 = 0$ |
+| `output/ale_curves.png` | `plot_ale_curves()` | Grid $2 \times 2$ kurva ALE 1D untuk 4 indikator utama lengkap dengan *rug plot* |
+| `output/feature_importance.png` | `plot_feature_importance()` | Grafik batang horizontal Top 10 fitur terpenting (label otomatis menyesuaikan model terbaik) |
+| `output/pred_vs_actual.png` | `plot_pred_vs_actual()` | *Scatter plot* nilai prediksi vs aktual pada data uji |
+| `output/residual_distribution.png` | `plot_residuals()` | Histogram distribusi galat residual ($y - \hat{y}$) pada data uji |
+| `output/pdp_vs_ale_illustration.png` | `scripts/pdp_vs_ale_illustration.py` | Ilustrasi konseptual perbedaan PDP dan ALE pada fitur berkorelasi (data simulasi) |
 
 ---
 
-*README ini dibuat berdasarkan analisis kode pada `ALE.py` dan verifikasi output program. Untuk dokumentasi teknis lengkap, lihat `BRIEFING_PENELITIAN_ALE.md`.*
+## 9. Batasan dan Catatan Metodologis
+
+1. **Asosiasi Statistik, Bukan Kausalitas:** Dataset berupa survei swalaporan potong lintang (*cross-sectional*), sehingga kurva ALE hanya mencerminkan pola asosiasi yang dipelajari model, bukan hubungan sebab-akibat.
+2. **Daya Prediksi Terbatas:** Nilai $R^2 = 0.0487$ pada model terbaik menandakan sebagian besar varians `mood_disorder` belum tertangkap oleh variabel yang tersedia.
+3. **Keberadaan Fitur Gejala Psikologis:** Fitur `anxious_stressed` dan `nervous_anxious` tetap dipertahankan sebagai prediktor; oleh karena itu, kurva ALE empat indikator media sosial dibaca dalam konteks keberadaan kedua fitur tersebut di dalam model.
+4. **Evaluasi Tunggal tanpa Interval Kepercayaan:** Eksperimen memakai satu pembagian latih-uji tanpa validasi silang berulang maupun *tuning* hiperparameter sistematis, dan kurva ALE belum dilengkapi interval kepercayaan berbasis *bootstrap*.
+5. **Fitur Diskret:** Implementasi `compute_ale_1d()` dirancang khusus untuk fitur berskala Likert bilangan bulat ($1\text{--}5$).
+
+---
+
+## 10. Referensi Utama
+
+- D. W. Apley dan J. Zhu, "Visualizing the effects of predictor variables in black box supervised learning models," *J. R. Stat. Soc. Series B Stat. Methodol.*, vol. 82, no. 4, hal. 1059–1086, 2020.
+- L. Breiman, "Random forests," *Mach. Learn.*, vol. 45, no. 1, hal. 5–32, 2001.
+- J. H. Friedman, "Greedy function approximation: A gradient boosting machine," *Ann. Statist.*, vol. 29, no. 5, hal. 1189–1232, 2001.
+- L. Prokhorenkova, G. Gusev, A. Vorobev, A. V. Dorogush, dan A. Gulin, "CatBoost: Unbiased boosting with categorical features," dalam *Proc. Adv. Neural Inf. Process. Syst. (NeurIPS)*, vol. 31, 2018, hal. 6638–6648.
+- A. E. Hoerl dan R. W. Kennard, "Ridge regression: Biased estimation for nonorthogonal problems," *Technometrics*, vol. 12, no. 1, hal. 55–67, 1970.
+- C. Molnar, *Interpretable Machine Learning*, 2nd ed., 2022.
